@@ -1,0 +1,9 @@
+<Solution>
+  <Configurations>
+    <BuildType Name="Debug" />
+    <BuildType Name="Release" />
+    <Platform Name="x64" />
+  </Configurations>
+  <Project Path="BongoCat.vcxproj" Id="3398cc86-a9b0-48c2-84a2-a2fddd356f07" />
+  <Project Path="tests\BongoCatUnitTest.vcxproj" Id="61A5CEA8-8A92-855C-7A8E-A4FF77D1330D" />
+</Solution>

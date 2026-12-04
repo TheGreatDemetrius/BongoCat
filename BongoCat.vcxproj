@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>18.0</VCProjectVersion>
+    <ProjectGuid>{3398cc86-a9b0-48c2-84a2-a2fddd356f07}</ProjectGuid>
+    <WindowsTargetPlatformVersion>10.0.26100.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <PropertyGroup>
+    <GenerateManifest>false</GenerateManifest>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <PlatformToolset>v145</PlatformToolset>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="Configuration">
+    <UseDebugLibraries>true</UseDebugLibraries>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="Configuration">
+    <UseDebugLibraries>false</UseDebugLibraries>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <WarningLevel>Level4</WarningLevel>
+      <TreatWarningAsError>true</TreatWarningAsError>
+      <SDLCheck>true</SDLCheck>
+      <ControlFlowGuard>Guard</ControlFlowGuard>
+      <LanguageStandard>stdcpp20</LanguageStandard>
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+      <AdditionalIncludeDirectories>$(ProjectDir)src;$(ProjectDir)res;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>_WINDOWS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <Link>
+      <SubSystem>Windows</SubSystem>
+      <ControlFlowGuard>Guard</ControlFlowGuard>
+      <CETCompat>true</CETCompat>
+      <AdditionalDependencies>gdiplus.lib;shlwapi.lib;wtsapi32.lib;dwmapi.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <ClCompile>
+      <Optimization>Disabled</Optimization>
+      <FunctionLevelLinking>false</FunctionLevelLinking>
+      <RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary>
+      <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
+      <PreprocessorDefinitions>_DEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ResourceCompile>
+      <PreprocessorDefinitions>_DEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ResourceCompile>
+    <Link>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <ClCompile>
+      <Optimization>MaxSpeed</Optimization>
+      <FunctionLevelLinking>true</FunctionLevelLinking>
+      <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
+      <DebugInformationFormat>None</DebugInformationFormat>
+      <WholeProgramOptimization>true</WholeProgramOptimization>
+      <RuntimeTypeInfo>false</RuntimeTypeInfo>
+    </ClCompile>
+    <Link>
+      <GenerateDebugInformation>false</GenerateDebugInformation>
+      <LinkIncremental>false</LinkIncremental>
+      <OptimizeReferences>true</OptimizeReferences>
+      <EnableCOMDATFolding>true</EnableCOMDATFolding>
+      <LinkTimeCodeGeneration>UseLinkTimeCodeGeneration</LinkTimeCodeGeneration>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClCompile Include="src\app\App.cpp" />
+    <ClCompile Include="src\app\Commands.cpp" />
+    <ClCompile Include="src\app\Shutdown.cpp" />
+    <ClCompile Include="src\app\View.cpp" />
+    <ClCompile Include="src\app\Visibility.cpp" />
+    <ClCompile Include="src\app\Window.cpp" />
+    <ClCompile Include="src\core\Animation.cpp" />
+    <ClCompile Include="src\platform\Display.cpp" />
+    <ClCompile Include="src\platform\Drag.cpp" />
+    <ClCompile Include="src\platform\Fullscreen.cpp" />
+    <ClCompile Include="src\platform\Input.cpp" />
+    <ClCompile Include="src\platform\Placement.cpp" />
+    <ClCompile Include="src\platform\Session.cpp" />
+    <ClCompile Include="src\platform\Settings.cpp" />
+    <ClCompile Include="src\render\Renderer.cpp" />
+    <ClCompile Include="src\ui\Ui.cpp" />
+    <ClInclude Include="src\app\App.h" />
+    <ClInclude Include="src\app\Commands.h" />
+    <ClInclude Include="src\app\Shutdown.h" />
+    <ClInclude Include="src\app\View.h" />
+    <ClInclude Include="src\app\Visibility.h" />
+    <ClInclude Include="src\app\Window.h" />
+    <ClInclude Include="src\core\Animation.h" />
+    <ClInclude Include="src\core\AppState.h" />
+    <ClInclude Include="src\core\InputRules.h" />
+    <ClInclude Include="src\core\Messages.h" />
+    <ClInclude Include="src\core\Metrics.h" />
+    <ClInclude Include="src\core\Skins.h" />
+    <ClInclude Include="src\core\Text.h" />
+    <ClInclude Include="src\core\Timing.h" />
+    <ClInclude Include="src\core\Types.h" />
+    <ClInclude Include="src\core\WindowRules.h" />
+    <ClInclude Include="src\platform\Display.h" />
+    <ClInclude Include="src\platform\Drag.h" />
+    <ClInclude Include="src\platform\Fullscreen.h" />
+    <ClInclude Include="src\platform\Input.h" />
+    <ClInclude Include="src\platform\Placement.h" />
+    <ClInclude Include="src\platform\Session.h" />
+    <ClInclude Include="src\platform\Settings.h" />
+    <ClInclude Include="src\render\Renderer.h" />
+    <ClInclude Include="src\ui\Ui.h" />
+    <ClInclude Include="res\Resource.h" />
+    <ResourceCompile Include="res\BongoCat.rc" />
+    <None Include="res\BongoCat.ico" />
+    <None Include="res\Debug.manifest" />
+    <None Include="res\Release.manifest" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>
