@@ -68,8 +68,9 @@ int Run(_In_ HINSTANCE instance)
     // keep the cat hidden right away if a fullscreen app is already running. The
     // secure-desktop check is read once and shared by both.
     Placement::Pin(state);
-    state.lockScreen = Session::Covered();
-    state.fullscreen = Fullscreen::Active(state, state.lockScreen);
+    const Session::DesktopState desktop = Session::QueryDesktop();
+    state.lockScreen = desktop.covered;
+    state.fullscreen = Fullscreen::Active(state, desktop);
     Visibility::Reevaluate(state);
 
     // The entry belongs to the installation: update a stale path only when this

@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include <cstdint>
+#include <cstring>
 #include <cwchar>
 #include <string>
 
@@ -123,6 +124,18 @@ Settings::Data LoadFrom(const TempKey& key)
     return Settings::LoadFromKey(HKEY_CURRENT_USER, key.path.c_str());
 }
 
+// Writes the packed position the same way SavePosition does: two little-endian
+// int32 coordinates in one REG_BINARY value.
+bool WritePackedPosition(TempKey& key, int x, int y)
+{
+    BYTE data[2 * sizeof(std::int32_t)]{};
+    const std::int32_t xs = x;
+    const std::int32_t ys = y;
+    std::memcpy(data, &xs, sizeof(xs));
+    std::memcpy(data + sizeof(xs), &ys, sizeof(ys));
+    return key.WriteBinary(L"WindowPos", data, static_cast<DWORD>(sizeof(data)));
+}
+
 } // namespace
 
 TEST_CLASS(SettingsTests)
@@ -156,9 +169,7 @@ public:
         TempKey key;
         Assert::IsTrue(key.WriteDword(L"ClickCount", 1234));
         Assert::IsTrue(key.WriteDword(L"Skin", 2));
-        Assert::IsTrue(key.WriteDword(L"WindowPosX",
-                                      static_cast<DWORD>(static_cast<std::int32_t>(-100))));
-        Assert::IsTrue(key.WriteDword(L"WindowPosY", 200));
+        Assert::IsTrue(WritePackedPosition(key, -100, 200));
 
         const Settings::Data data = LoadFrom(key);
 
@@ -205,8 +216,7 @@ public:
         TempKey key;
         Assert::IsTrue(key.WriteString(L"ClickCount", L"1234"));
         Assert::IsTrue(key.WriteString(L"Skin", L"2"));
-        Assert::IsTrue(key.WriteString(L"WindowPosX", L"0"));
-        Assert::IsTrue(key.WriteString(L"WindowPosY", L"0"));
+        Assert::IsTrue(key.WriteString(L"WindowPos", L"0"));
 
         const Settings::Data data = LoadFrom(key);
 
@@ -215,30 +225,39 @@ public:
         Assert::IsFalse(data.hasPosition);
     }
 
-    TEST_METHOD(Load_PartialPositionIsIgnored)
-    {
-        TempKey onlyX;
-        Assert::IsTrue(onlyX.WriteDword(L"WindowPosX", 10));
-        Assert::IsFalse(LoadFrom(onlyX).hasPosition);
-
-        TempKey onlyY;
-        Assert::IsTrue(onlyY.WriteDword(L"WindowPosY", 20));
-        Assert::IsFalse(LoadFrom(onlyY).hasPosition);
-    }
-
-    TEST_METHOD(Load_NegativeCoordinatesRoundTrip)
+    TEST_METHOD(Load_PackedPositionRoundTrips)
     {
         TempKey key;
-        Assert::IsTrue(key.WriteDword(L"WindowPosX",
-                                      static_cast<DWORD>(static_cast<std::int32_t>(-1))));
-        Assert::IsTrue(key.WriteDword(L"WindowPosY",
-                                      static_cast<DWORD>(static_cast<std::int32_t>(-2))));
+        Assert::IsTrue(WritePackedPosition(key, -100, 200));
 
         const Settings::Data data = LoadFrom(key);
 
         Assert::IsTrue(data.hasPosition);
-        Assert::AreEqual(-1L, data.pos.x);
-        Assert::AreEqual(-2L, data.pos.y);
+        Assert::AreEqual(-100L, data.pos.x);
+        Assert::AreEqual(200L, data.pos.y);
+    }
+
+    TEST_METHOD(Load_PackedWrongSizeIsIgnored)
+    {
+        TempKey tooShort;
+        const BYTE shortData[4]{};
+        Assert::IsTrue(
+            tooShort.WriteBinary(L"WindowPos", shortData, static_cast<DWORD>(sizeof(shortData))));
+        Assert::IsFalse(LoadFrom(tooShort).hasPosition);
+
+        TempKey tooLong;
+        const BYTE longData[9]{};
+        Assert::IsTrue(
+            tooLong.WriteBinary(L"WindowPos", longData, static_cast<DWORD>(sizeof(longData))));
+        Assert::IsFalse(LoadFrom(tooLong).hasPosition);
+    }
+
+    TEST_METHOD(Load_PackedWrongTypeIsIgnored)
+    {
+        TempKey key;
+        Assert::IsTrue(key.WriteDword(L"WindowPos", 0));
+
+        Assert::IsFalse(LoadFrom(key).hasPosition);
     }
 
     TEST_METHOD(Load_ClicksWithoutSkinUsesDefaultSkin)

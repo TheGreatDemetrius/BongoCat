@@ -13,9 +13,13 @@ namespace {
 
 constexpr wchar_t kKeyPath[] = L"Software\\BongoCat";
 constexpr wchar_t kValueSkin[] = L"Skin";
-constexpr wchar_t kValuePosX[] = L"WindowPosX";
-constexpr wchar_t kValuePosY[] = L"WindowPosY";
+constexpr wchar_t kValuePos[] = L"WindowPos";
 constexpr wchar_t kValueClicks[] = L"ClickCount";
+
+// The position is one 8-byte value: two little-endian int32 coordinates. A
+// single RegSetValueExW replaces it as a whole, so a crash cannot leave X and Y
+// from different saves.
+constexpr DWORD kPosSize = 2 * sizeof(std::int32_t);
 
 constexpr wchar_t kRunKeyPath[] = L"Software\\Microsoft\\Windows\\CurrentVersion\\Run";
 constexpr wchar_t kApprovedKeyPath[] =
@@ -95,6 +99,35 @@ void WriteDword(_In_ const wchar_t* name, _In_ DWORD value) noexcept
     if (!key.Create(kKeyPath))
         return;
     RegSetValueExW(key.handle, name, 0, REG_DWORD, reinterpret_cast<const BYTE*>(&value), sizeof(value));
+}
+
+// Packs the two coordinates into the 8-byte representation of kValuePos.
+void PackPosition(_In_ POINT pos, _Out_writes_bytes_(kPosSize) BYTE* data) noexcept
+{
+    const std::int32_t x = static_cast<std::int32_t>(pos.x);
+    const std::int32_t y = static_cast<std::int32_t>(pos.y);
+    std::memcpy(data, &x, sizeof(x));
+    std::memcpy(data + sizeof(x), &y, sizeof(y));
+}
+
+// Reads the packed position. A missing value, another type or another size is
+// rejected, so a damaged value never yields a position.
+bool ReadPosition(_In_ HKEY key, _Out_ POINT& pos) noexcept
+{
+    DWORD type = 0;
+    DWORD size = kPosSize;
+    BYTE data[kPosSize]{};
+    if (RegQueryValueExW(key, kValuePos, nullptr, &type, data, &size) != ERROR_SUCCESS)
+        return false;
+    if (type != REG_BINARY || size != kPosSize)
+        return false;
+
+    std::int32_t x = 0;
+    std::int32_t y = 0;
+    std::memcpy(&x, data, sizeof(x));
+    std::memcpy(&y, data + sizeof(x), sizeof(y));
+    pos = POINT{static_cast<LONG>(x), static_cast<LONG>(y)};
+    return true;
 }
 
 bool WriteString(_In_ HKEY root, _In_ const wchar_t* path, _In_ const wchar_t* name,
@@ -187,13 +220,11 @@ Settings::Data LoadKey(_In_ HKEY root, _In_ const wchar_t* path) noexcept
         data.skin = static_cast<int>(skin);
     }
 
-    // Negative coordinates are stored as their 32-bit pattern and restored as is.
-    DWORD x = 0;
-    DWORD y = 0;
-    if (ReadDword(key.handle, kValuePosX, x) && ReadDword(key.handle, kValuePosY, y))
+    // The position is one atomic value: both coordinates or neither.
+    POINT pos{};
+    if (ReadPosition(key.handle, pos))
     {
-        data.pos.x = static_cast<int>(static_cast<std::int32_t>(x));
-        data.pos.y = static_cast<int>(static_cast<std::int32_t>(y));
+        data.pos = pos;
         data.hasPosition = true;
     }
 
@@ -441,10 +472,9 @@ void Settings::SavePosition(_In_ POINT pos) noexcept
     if (!key.Create(kKeyPath))
         return;
 
-    const DWORD x = static_cast<DWORD>(static_cast<std::int32_t>(pos.x));
-    const DWORD y = static_cast<DWORD>(static_cast<std::int32_t>(pos.y));
-    RegSetValueExW(key.handle, kValuePosX, 0, REG_DWORD, reinterpret_cast<const BYTE*>(&x), sizeof(x));
-    RegSetValueExW(key.handle, kValuePosY, 0, REG_DWORD, reinterpret_cast<const BYTE*>(&y), sizeof(y));
+    BYTE data[kPosSize]{};
+    PackPosition(pos, data);
+    RegSetValueExW(key.handle, kValuePos, 0, REG_BINARY, data, kPosSize);
 }
 
 bool Settings::AutostartEnabled() noexcept

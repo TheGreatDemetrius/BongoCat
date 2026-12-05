@@ -7,6 +7,7 @@
 #include <cwchar>
 
 #include "core/AppState.h"
+#include "core/DesktopRules.h"
 #include "core/Messages.h"
 #include "core/Timing.h"
 #include "core/WindowRules.h"
@@ -29,13 +30,9 @@ constexpr int kClassNameCapacity = 64;
 // QUNS is session-wide: it is true while a fullscreen app or presentation mode
 // is on. On some systems it does not report apps on secondary monitors, which
 // is why Active also scans the cat's monitor in Z-order.
-bool SessionFullscreen() noexcept
+bool SessionFullscreen(_In_ const Session::DesktopState& desktop) noexcept
 {
-    QUERY_USER_NOTIFICATION_STATE quns{};
-    if (FAILED(SHQueryUserNotificationState(&quns)))
-        return false;
-
-    return quns == QUNS_BUSY || quns == QUNS_RUNNING_D3D_FULL_SCREEN || quns == QUNS_PRESENTATION_MODE;
+    return desktop.qunsValid && DesktopRules::IsFullscreenState(desktop.quns);
 }
 
 // Shell windows cover the desktop but are not fullscreen apps.
@@ -210,12 +207,13 @@ void RehookLocation() noexcept
 
 } // namespace
 
-bool Fullscreen::Active(_In_ const AppState& state, _In_ bool covered) noexcept
+bool Fullscreen::Active(_In_ const AppState& state,
+                        _In_ const Session::DesktopState& desktop) noexcept
 {
     // A secure desktop or the lock screen covers the monitor but is not a
     // fullscreen app. Treating LockApp as one would keep `fullscreen` set after
     // the user unlocks.
-    if (covered)
+    if (desktop.covered)
         return false;
 
     const HWND foreground = GetForegroundWindow();
@@ -238,12 +236,12 @@ bool Fullscreen::Active(_In_ const AppState& state, _In_ bool covered) noexcept
         return false;
 
     if (foreground == nullptr)
-        return SessionFullscreen();
+        return SessionFullscreen(desktop);
 
     // QUNS is session-wide: a fullscreen app on another monitor must not hide
     // the cat. Only the foreground on the cat's monitor can make it relevant.
     if (MonitorFromWindow(foreground, MONITOR_DEFAULTTONEAREST) == catMonitor)
-        return SessionFullscreen();
+        return SessionFullscreen(desktop);
 
     return false;
 }
@@ -262,7 +260,8 @@ void Fullscreen::Update(_Inout_ AppState& state)
     // before the lock. The check is read once here and reused by Active and by
     // the visibility decision.
     const bool wasCovered = state.lockScreen;
-    state.lockScreen = Session::Covered();
+    const Session::DesktopState desktop = Session::QueryDesktop();
+    state.lockScreen = desktop.covered;
     if (state.locked || state.lockScreen)
     {
         // Hiding here catches a lock screen that appeared after the deferred
@@ -275,7 +274,7 @@ void Fullscreen::Update(_Inout_ AppState& state)
     // rely on, so visibility is re-evaluated even when the fullscreen state is
     // unchanged. The fullscreen state is recomputed first so the cat does not
     // flash over an app the user unlocked into.
-    const bool fullscreen = Active(state, state.lockScreen);
+    const bool fullscreen = Active(state, desktop);
     const bool changed = fullscreen != state.fullscreen;
     state.fullscreen = fullscreen;
     if (changed || wasCovered)

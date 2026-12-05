@@ -8,6 +8,7 @@
 
 #include "Resource.h"
 #include "core/AppState.h"
+#include "core/DesktopRules.h"
 #include "core/InputRules.h"
 #include "core/Timing.h"
 #include "platform/Drag.h"
@@ -83,17 +84,6 @@ bool WindowBelongsTo(_In_ HWND hwnd, _In_ const wchar_t* executable) noexcept
     return resolved && _wcsicmp(PathFindFileNameW(path), executable) == 0;
 }
 
-// QUNS_NOT_PRESENT covers the lock screen, the screen saver and a session that
-// is not interactive. It changes with the same notification the fullscreen
-// detector already listens to.
-bool NotificationStateNotPresent() noexcept
-{
-    QUERY_USER_NOTIFICATION_STATE quns{};
-    if (FAILED(SHQueryUserNotificationState(&quns)))
-        return false;
-    return quns == QUNS_NOT_PRESENT;
-}
-
 // The lock notification can be missed across sleep or a fast user switch, so
 // the real session state is read whenever the cat may become visible again.
 // `fallback` is used when the query itself fails.
@@ -128,9 +118,10 @@ void ApplySessionState(_Inout_ AppState& state, _In_ bool locked, _In_ bool chec
     // One live check per transition: the fullscreen detector must not treat a
     // secure desktop as a fullscreen app, and the visibility decision has to see
     // the same answer, so the value is read here and reused.
-    state.lockScreen = Session::Covered();
+    const Session::DesktopState desktop = Session::QueryDesktop();
+    state.lockScreen = desktop.covered;
     if (checkFullscreen)
-        state.fullscreen = Fullscreen::Active(state, state.lockScreen);
+        state.fullscreen = Fullscreen::Active(state, desktop);
 
     // Raw Input registration can be lost across a session transition. Retry it
     // before the cat can be shown again.
@@ -285,13 +276,35 @@ bool Session::OnPowerBroadcast(_Inout_ AppState& state, _In_ WPARAM event, _In_ 
     return false;
 }
 
-bool Session::Covered() noexcept
+Session::DesktopState Session::QueryDesktop() noexcept
 {
+    Session::DesktopState desktop;
+
     // Ordered from the cheapest and most reliable check to the fallbacks. The
     // WTS lock state is deliberately not part of this: it flips only when the
     // credential prompt appears, which is later than the lock screen image.
-    return SecureDesktopActive() || WindowBelongsTo(GetForegroundWindow(), L"LockApp.exe")
-           || NotificationStateNotPresent();
+    // A secure desktop or the lock-screen process makes the QUNS read
+    // unnecessary, and the name check also catches a desktop QUNS reports as
+    // interactive because of UIAccess.
+    if (SecureDesktopActive() || WindowBelongsTo(GetForegroundWindow(), L"LockApp.exe"))
+    {
+        desktop.covered = true;
+        return desktop;
+    }
+
+    QUERY_USER_NOTIFICATION_STATE quns{};
+    if (SUCCEEDED(SHQueryUserNotificationState(&quns)))
+    {
+        desktop.quns = quns;
+        desktop.qunsValid = true;
+        desktop.covered = DesktopRules::IsNotPresentState(quns);
+    }
+    return desktop;
+}
+
+bool Session::Covered() noexcept
+{
+    return QueryDesktop().covered;
 }
 
 void Session::Recheck(_Inout_ AppState& state)

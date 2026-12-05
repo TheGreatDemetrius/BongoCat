@@ -3,6 +3,7 @@
 #include <sal.h>
 
 struct AppState;
+namespace Session { struct DesktopState; }
 
 // Fullscreen detector. It is the `fullscreen` input of the visibility FSM and
 // runs for the whole process, including while the cat is hidden.
@@ -16,9 +17,10 @@ namespace Fullscreen {
 // not hide the cat. A missing foreground window falls back to QUNS, and while
 // the cat itself is the foreground (the open tray menu) only the window scan
 // answers, because QUNS then describes the cat.
-// `covered` is the caller's secure-desktop check: the caller reads it once and
-// stores it in state.lockScreen, so the check is not repeated here.
-bool Active(_In_ const AppState& state, bool covered) noexcept;
+// `desktop` is the caller's live desktop snapshot: the caller reads it once per
+// update and reuses the same QUNS value for the lock-screen check and this one,
+// so the two cannot disagree.
+bool Active(_In_ const AppState& state, _In_ const Session::DesktopState& desktop) noexcept;
 
 // Re-reads the fullscreen state and refreshes visibility. The lock screen and
 // display power are handled by Session, so the check is skipped while locked.

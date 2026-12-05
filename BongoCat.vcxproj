@@ -106,6 +106,7 @@
     <ClInclude Include="src\app\Window.h" />
     <ClInclude Include="src\core\Animation.h" />
     <ClInclude Include="src\core\AppState.h" />
+    <ClInclude Include="src\core\DesktopRules.h" />
     <ClInclude Include="src\core\InputRules.h" />
     <ClInclude Include="src\core\Messages.h" />
     <ClInclude Include="src\core\Metrics.h" />

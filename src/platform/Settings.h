@@ -4,9 +4,9 @@
 
 #include <string>
 
-// Persistent state in HKCU\Software\BongoCat: REG_DWORD values Skin,
-// WindowPosX, WindowPosY and ClickCount. Also owns the Windows autostart
-// entries: the Run value and StartupApproved.
+// Persistent state in HKCU\Software\BongoCat: REG_DWORD values Skin and
+// ClickCount, and WindowPos (one 8-byte REG_BINARY with two int32 coordinates).
+// Also owns the Windows autostart entries: the Run value and StartupApproved.
 namespace Settings {
 
 struct Data
@@ -14,8 +14,8 @@ struct Data
     int skin = 0;
     unsigned int clicks = 0;
     POINT pos{};
-    // Both coordinates are stored or neither is; otherwise the default position
-    // is used.
+    // The position is stored as one value, so both coordinates always come from
+    // the same save.
     bool hasPosition = false;
 };
 

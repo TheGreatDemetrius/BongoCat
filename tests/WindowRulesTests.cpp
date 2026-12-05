@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "core/DesktopRules.h"
 #include "core/WindowRules.h"
 
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
@@ -234,6 +235,32 @@ public:
         window.visibleFrame = window.windowRect;
 
         AssertVerdict(WindowRules::WindowVerdict::Overlaps, window);
+    }
+};
+
+TEST_CLASS(DesktopRulesTests)
+{
+public:
+    TEST_METHOD(NotPresent_OnlyQunsNotPresent)
+    {
+        Assert::IsTrue(DesktopRules::IsNotPresentState(QUNS_NOT_PRESENT));
+        Assert::IsFalse(DesktopRules::IsNotPresentState(QUNS_ACCEPTS_NOTIFICATIONS));
+        Assert::IsFalse(DesktopRules::IsNotPresentState(QUNS_BUSY));
+    }
+
+    TEST_METHOD(Fullscreen_BusyD3DAndPresentation)
+    {
+        Assert::IsTrue(DesktopRules::IsFullscreenState(QUNS_BUSY));
+        Assert::IsTrue(DesktopRules::IsFullscreenState(QUNS_RUNNING_D3D_FULL_SCREEN));
+        Assert::IsTrue(DesktopRules::IsFullscreenState(QUNS_PRESENTATION_MODE));
+    }
+
+    TEST_METHOD(Fullscreen_OtherStatesAreNotFullscreen)
+    {
+        Assert::IsFalse(DesktopRules::IsFullscreenState(QUNS_NOT_PRESENT));
+        Assert::IsFalse(DesktopRules::IsFullscreenState(QUNS_ACCEPTS_NOTIFICATIONS));
+        Assert::IsFalse(DesktopRules::IsFullscreenState(QUNS_QUIET_TIME));
+        Assert::IsFalse(DesktopRules::IsFullscreenState(QUNS_APP));
     }
 };
 

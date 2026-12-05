@@ -1,6 +1,7 @@
 #pragma once
 
 #include <windows.h>
+#include <shellapi.h>
 
 struct AppState;
 
@@ -15,10 +16,27 @@ namespace Session {
 void Install(_In_ HWND hwnd) noexcept;
 void Uninstall(_In_ HWND hwnd) noexcept;
 
+// One live read of the desktop state, shared by the lock-screen check and the
+// fullscreen detector so the two cannot disagree about QUNS.
+struct DesktopState
+{
+    // A secure desktop (logon, UAC, Ctrl+Alt+Del) or LockApp.exe is shown.
+    bool covered = false;
+    // The QUNS value read when no secure desktop was found. `qunsValid` is false
+    // when the query failed; `covered` is then false as well.
+    QUERY_USER_NOTIFICATION_STATE quns = QUNS_ACCEPTS_NOTIFICATIONS;
+    bool qunsValid = false;
+};
+
+// Reads the desktop state once: the secure-desktop and LockApp checks first
+// (they avoid the QUNS call), then one SHQueryUserNotificationState.
+DesktopState QueryDesktop() noexcept;
+
 // True while a secure desktop (logon, UAC, Ctrl+Alt+Del) or the lock screen
 // covers the interactive desktop. Unlike `locked`, this is a cheap live check
 // that does not wait for WTS notifications: after wake the lock screen image is
-// painted before the session is reported as locked.
+// painted before the session is reported as locked. A convenience wrapper over
+// QueryDesktop().
 bool Covered() noexcept;
 
 // WM_WTSSESSION_CHANGE.
